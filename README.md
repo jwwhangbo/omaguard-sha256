@@ -4,10 +4,10 @@ Manage WireGuard tunnels from the Omarchy bar.
 
 ## Install
 
-Omaguard needs the Omarchy shell, Python, Polkit with Omarchy’s desktop authentication agent, and the Arch `wireguard-tools` package. If a profile uses `DNS =`, `wg-quick` requires a working `resolvconf` provider. On Arch, one option is `openresolv`.
+Omaguard needs the Omarchy shell, Python, Polkit with Omarchy’s desktop authentication agent, and the Arch `wireguard-tools` package. If a profile uses `DNS =`, `wg-quick` requires a working `resolvconf` provider. On Arch, one option is `openresolv`. If `wireguard-tools` is missing, either click on the bar icon offers to install it in a terminal.
 
 ```sh
-sudo pacman -S wireguard-tools
+omarchy pkg add wireguard-tools
 ```
 
 For a local checkout, copy the project files into `~/.config/omarchy/plugins/jwwhangbo.omaguard/` and enable the widget.

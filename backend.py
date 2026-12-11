@@ -6,7 +6,6 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -86,7 +85,18 @@ def helper_ready():
         return False
 
 
+def tools_installed():
+    result = subprocess.run(
+        ["/usr/bin/pacman", "-Q", "--", "wireguard-tools"],
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False,
+    )
+    return result.returncode == 0
+
+
 def snapshot():
+    if not tools_installed():
+        return {"profiles": [], "helper": False, "tools": False}
+
     profiles = []
     live = system.wireguard_links()
     services = system.unit_names("list-units", "active")
@@ -113,7 +123,7 @@ def snapshot():
     return {
         "profiles": profiles,
         "helper": helper_ready(),
-        "tools": bool(shutil.which("wg-quick") and shutil.which("wg")),
+        "tools": True,
     }
 
 

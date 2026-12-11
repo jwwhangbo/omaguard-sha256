@@ -21,7 +21,8 @@ BarWidget {
   property var confirmation: null
   property var errors: ({})
   property bool helperInstalled: false
-  property bool toolsAvailable: true
+  property var toolsAvailable: null
+  property bool toolsInstallFailed: false
   property bool showActiveCount: setting("showActiveCount", false) === true
   property string transitionText: ""
   property string lastTransition: ""
@@ -58,7 +59,7 @@ BarWidget {
   }
 
   function showMode(next) {
-    if (popupOpen && mode === next) {
+    if (popupOpen && (mode === next || toolsAvailable !== true)) {
       close()
       return
     }
@@ -95,6 +96,12 @@ BarWidget {
   }
 
   function refresh() { perform("list") }
+
+  function installTools() {
+    if (toolsAvailable !== false || packageInstaller.running) return
+    toolsInstallFailed = false
+    packageInstaller.running = true
+  }
 
   function toggle(profile) {
     if (busy || profile.conflict || !toolsAvailable) return
@@ -243,6 +250,16 @@ BarWidget {
     id: operation
     stdout: StdioCollector { id: resultOutput }
     onExited: root.complete(root.parseReply(resultOutput.text))
+  }
+
+  Process {
+    id: packageInstaller
+    command: ["omarchy", "launch", "tui", "--app-id=jwwhangbo.omaguard.install",
+              "omarchy", "pkg", "add", "wireguard-tools"]
+    onExited: code => {
+      root.toolsInstallFailed = code !== 0
+      root.refresh()
+    }
   }
 
   Process {
@@ -401,9 +418,9 @@ BarWidget {
     // Unmap the closing popup before Hyprland animates its surface.
     visible: open
     triggerMode: root.busy || picker.visible ? "hover" : "click"
-    contentWidth: fittedContentWidth(Style.space(root.mode === "quick" ? 320 : 650))
+    contentWidth: fittedContentWidth(Style.space(root.toolsAvailable !== true ? 360 : root.mode === "quick" ? 320 : 650))
     contentHeight: {
-      if (root.mode === "quick" && !root.confirmation)
+      if (root.toolsAvailable !== true || (root.mode === "quick" && !root.confirmation))
         return fittedContentHeight(paneLoader.item?.implicitHeight || 1)
       return fittedContentHeight(Style.space(root.confirmation ? 235 : 433))
     }
@@ -411,7 +428,33 @@ BarWidget {
     Loader {
       id: paneLoader
       anchors.fill: parent
-      sourceComponent: root.confirmation ? confirmPane : root.mode === "quick" ? quickPane : detailsPane
+      sourceComponent: root.toolsAvailable !== true ? toolsPane : root.confirmation ? confirmPane : root.mode === "quick" ? quickPane : detailsPane
+    }
+  }
+
+  Component {
+    id: toolsPane
+
+    ColumnLayout {
+      spacing: Style.space(8)
+      Heading {
+        Layout.fillWidth: true
+        text: root.t(root.toolsAvailable === null ? "checkingTools" : "missingTools")
+        wrapMode: Text.Wrap
+      }
+      Label {
+        Layout.fillWidth: true
+        visible: root.toolsAvailable === false
+        text: root.t(root.toolsInstallFailed ? "toolsInstallFailed" : "noTools")
+        wrapMode: Text.Wrap
+      }
+      Action {
+        visible: root.toolsAvailable === false
+        enabled: !packageInstaller.running
+        text: root.t(packageInstaller.running ? "installingTools" : "installTools")
+        bordered: true
+        onClicked: root.installTools()
+      }
     }
   }
 
@@ -421,13 +464,6 @@ BarWidget {
     ColumnLayout {
       spacing: Style.space(6)
       Heading { text: root.t("tunnels") }
-      Label {
-        Layout.fillWidth: true
-        visible: !root.toolsAvailable
-        text: root.t("noTools")
-        color: Commons.Color.urgent
-        wrapMode: Text.Wrap
-      }
       Label { visible: !root.profiles.length; text: root.t("noProfiles"); opacity: 0.65 }
 
       Controls.ScrollView {
@@ -613,13 +649,6 @@ BarWidget {
                 font.letterSpacing: 1.2
                 elide: Text.ElideRight
               }
-            }
-            Label {
-              Layout.fillWidth: true
-              visible: !root.toolsAvailable
-              text: root.t("noTools")
-              wrapMode: Text.Wrap
-              color: Commons.Color.urgent
             }
             Label {
               Layout.fillWidth: true
