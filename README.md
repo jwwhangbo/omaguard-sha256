@@ -1,29 +1,36 @@
-# Omaguard
+![omaguard logo](readme/assets/omaguard.png)
 
-Manage WireGuard tunnels from the Omarchy bar.
+A wireguard wrapper client for omarchy
+
+[한국어](readme/README.kr.md) · [日本語](readme/README.jp.md) · [简体中文](readme/README.zh-CN.md) · [繁體中文](readme/README.zh-TW.md) · [Español](readme/README.es.md) · [Português (Brasil)](readme/README.pt-BR.md) · [Dansk](readme/README.da.md)
 
 ## Install
 
-Omaguard needs the Omarchy shell, Python, Polkit with Omarchy’s desktop authentication agent, and the Arch `wireguard-tools` package. If a profile uses `DNS =`, `wg-quick` requires a working `resolvconf` provider. On Arch, one option is `openresolv`. If `wireguard-tools` is missing, either click on the bar icon offers to install it in a terminal.
+Run this command to install and enable Omaguard from GitHub.
+
+```sh
+omarchy plugin add https://github.com/jwwhangbo/omaguard.git --enable
+```
+
+### Requirements
+
+Omaguard needs the Omarchy shell, Python, Polkit with Omarchy’s desktop authentication agent, and the Arch `wireguard-tools` package. If a profile uses `DNS =`, `wg-quick` requires a working `resolvconf` provider. On Arch, one option is `openresolv`. If `wireguard-tools` is missing, left-click or right-click the bar icon to open the installation prompt. Select **Install wireguard-tools** to launch the installer in a terminal.
 
 ```sh
 omarchy pkg add wireguard-tools
 ```
 
-For a local checkout, copy the project files into `~/.config/omarchy/plugins/jwwhangbo.omaguard/` and enable the widget.
+## Features
 
-```sh
-omarchy plugin validate ~/.config/omarchy/plugins/jwwhangbo.omaguard
-omarchy bar put jwwhangbo.omaguard --section right
-```
+- **Quick connect from the bar.** Left-click the Omaguard icon to connect or disconnect a saved tunnel. Right-click to open the tunnel details.
+- **Tunnel profile management.** Import a readable `.conf` file with **+**, or choose **From /etc/wireguard** to browse system profiles with administrator approval. The filename becomes the interface name. Use **−** to remove the selected profile. Omaguard disconnects an active tunnel before removing its saved copy. **Refresh** reloads saved profiles and checks live status.
+- **Optional active tunnel count.** Turn on **Show active count** from the gear menu in the details popup, or run `omarchy bar set jwwhangbo.omaguard showActiveCount true --json`.
+- **Live traffic and handshake metrics.** Choose **Install helper** in the traffic panel to enable metrics with administrator approval. The open details pane shows the selected tunnel’s latest handshake and charts its last 60 seconds of traffic, combined across all peers.
 
-## Use
-
-- Left-click the bar icon to toggle saved tunnels from the quick dropdown. Right-click to open the details popup.
-- Use **+** to import a `.conf`. Its filename sets the interface name. You can choose a readable file or use **From /etc/wireguard** to browse system profiles with administrator approval.
-- Use **−** to remove the selected profile. Omaguard disconnects an active tunnel before removing its copy. **Refresh** rereads saved profiles and live status.
-- Open the gear in the details popup to find **Show active count**, or run `omarchy bar set jwwhangbo.omaguard showActiveCount true --json`.
-- Select **Install helper** in the traffic panel for live handshake and transfer metrics. The optional helper requires administrator approval to install. When the details pane is open, it reads counters for the selected active tunnel and the chart plots the last 60 seconds. Multiple-peer traffic is summed.
+<div align="center">
+    <img src="readme/assets/quick-connect-panel.png" width="48%" alt="quick connect panel"/>
+    <img src="readme/assets/popup-panel.png" width="48%" alt="popup panel"/>
+</div>
 
 Omaguard stores imported configs and their keys in `${XDG_DATA_HOME:-$HOME/.local/share}/omaguard/profiles/`, with owner-only permissions. Connect and disconnect request administrator authorization even with the metrics helper installed. Omaguard passes an approved config to `wg-quick` through a root-owned copy under `/run/omaguard/`, which is used for teardown as well. Hook warnings can be remembered per exact config. Only activate profiles that came from a trusted source.
 

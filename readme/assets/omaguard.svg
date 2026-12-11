@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 610" role="img" aria-labelledby="title description">
+  <title id="title">Omaguard</title>
+  <desc id="description">A lime-green pixel wordmark above a stepped WireGuard dragon.</desc>
+  <g fill="#9ece6a">
+  <g transform="translate(63.7 52) scale(12.6 11.7)">
+    <path d="M0 2h1v-1h1v-1h6v1h1v1h1v12h-1v1h-1v1h-6v-1h-1v-1h-1v-12zM3 2v12h4v-12h-4z"/>
+    <path d="M11 3h1v-1h1v-1h4v-1h3v1h4v1h1v1h1v11h-1v1h-1v1h-1v-13h-3v13h-3v-13h-3v13h-1v-1h-1v-1h-1v-11z"/>
+    <path d="M27 8h2v-6h1v-1h1v-1h8v14h-1v1h-1v1h-1v-6h-4v6h-3v-6h-1v-1h-1v-1zM32 2v6h4v-6h-4z"/>
+    <path d="M40 2h1v-1h1v-1h9v4h-1v1h-1v1h-1v-4h-5v12h5v-4h-3v-1h1v-1h5v6h-1v1h-1v1h-7v-1h-1v-1h-1v-12z"/>
+    <path d="M52 1h1v-1h2v14h5v-14h2v1h1v13h-1v1h-1v1h-7v-1h-1v-1h-1v-13z"/>
+    <path d="M64 8h2v-6h1v-1h1v-1h8v14h-1v1h-1v1h-1v-6h-4v6h-3v-6h-1v-1h-1v-1zM69 2v6h4v-6h-4z"/>
+    <path d="M77 8h1v-1h1v-5h1v-1h1v-1h8v7h-1v1h-1v1h-5v1h7v8h-3v-6h-4v6h-3v-6h-1v-1h-1v-1h2v-1h-2v-1zM82 2v5h4v-5h-4z"/>
+    <path d="M90 0h8v1h1v1h1v1h1v10h-1v1h-1v1h-1v1h-8v-16zM93 2v12h4v-1h1v-10h-1v-1h-4z"/>
+  </g>
+  <path transform="translate(626.4 300) scale(3.2)" d="M0 61h1v-2h1v-1h1v-1h1v-1h1v-1h2v-1h3v-1h2v2h-1v2h-1v3h-1v1h-4v1h-3v1h-2v-2zM4 35h1v-3h1v-2h1v-1h1v-1h1v-1h1v-1h1v-1h1v-1h3v-1h3v-1h5v1h4v1h2v1h2v1h1v1h1v1h1v2h1v3h1v-4h-1v-1h-1v-1h-1v-1h-1v-1h-1v-1h-1v-1h-1v-1h-2v-1h-1v-1h-1v-1h-1v-1h-5v-1h1v-1h1v-1h-6v-1h-1v-1h2v-1h2v-1h1v-2h-1v-1h-1v-1h-1v-2h9v-1h-1v-1h-3v-1h5v-1h-4v-1h8v1h2v1h3v1h1v1h1v1h1v1h6v1h1v1h1v1h-8v1h5v2h-12v3h1v1h1v1h2v1h1v1h1v1h2v1h1v1h1v1h1v1h1v2h1v3h1v7h-1v4h-1v2h-1v2h-1v1h-1v1h-1v1h-1v1h-1v1h-1v1h-1v1h1v-1h1v-1h2v1h1v1h1v1h1v2h1v2h1v3h1v8h-1v3h-1v2h-1v1h-1v1h-1v1h-1v1h-1v1h-1v1h-2v1h-3v1h-9v-1h-2v-1h-2v-1h-2v-1h-1v-1h-1v-1h-1v-1h-1v-2h-1v-2h-1v-4h-1v-4h1v-4h1v-2h1v-2h1v-1h1v-1h1v-1h1v-1h1v-1h2v-1h2v-1h4v-1h2v-1h2v-1h2v-1h1v-1h1v-2h1v-1h1v-4h-1v3h-1v2h-1v1h-1v1h-1v1h-1v1h-2v1h-2v-2h1v-2h1v-3h-1v-2h-1v-2h-2v-1h-2v-1h-3v1h-3v1h-1v1h-1v2h-1v5h1v2h1v1h1v1h3v1h1v1h-2v1h-1v1h-2v1h-1v2h-3v-1h-2v-1h-1v-2h-1v-1h-1v-2h-1v-3h-1v-7zM19 61v4h1v2h1v2h2v1h1v1h7v-1h2v-1h1v-1h1v-2h1v-7h-1v-1h-1v-1h-1v-1h-1v-1h-2v-2h2v-1h2v-1h-2v1h-2v1h-2v1h-2v1h-3v1h-1v1h-1v1h-1v3h-1zM20 1h1v1h-1v-1zM25 44h1v1h-1v-1zM34 6v1h2v-1h-2z"/>
+  </g>
+</svg>
