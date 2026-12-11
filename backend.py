@@ -3,6 +3,7 @@
 import base64
 import fcntl
 import hashlib
+import inspect
 import ipaddress
 import json
 import os
@@ -169,12 +170,53 @@ def profile(name):
     return PROFILES / (system.valid_name(name) + ".conf")
 
 
+# These published system.py helpers use the same metrics code as the
+# standalone helper identified by this digest.
+LEGACY_METRICS_ARTIFACT = "06528abef0605b0e90f3f551897a7b51c60ae9cfbb0618160223ee48088022ce"
+LEGACY_METRICS_HELPERS = {
+    "0749d4bad269bfee48fb40aec4d89bf331c16ab926eccec83bc00b681f921170",
+    "55f89bb4f5aa43a925b64dcafb1f38e45415fb5022a8cc3c59c5e0c1bd582a63",
+    "be0522287e62f9584dd904c21ac49be7c604a3cffc8af978566eab94f2baec1a",
+}
+
+
+METRICS_FUNCTIONS = (
+    system.Failure, system.valid_name, system.interface_index, system.paths, system.active_index,
+    system.wireguard_links, system.unit_names, system.metrics, system.caller, system.emit,
+)
+METRICS_RUNTIME = str(system.RUNTIME)
+
+
+def metrics_helper_code():
+    # Install only the code needed by the passwordless metrics entry point.
+    preamble = (
+        "#!/usr/bin/python -I\n"
+        "import json\nimport os\nimport re\nimport socket\nimport subprocess\nimport sys\nimport time\n"
+        "from pathlib import Path\n\n"
+        f"NAME = re.compile({system.NAME.pattern!r})\n"
+        f"RUNTIME = Path({METRICS_RUNTIME!r})\n"
+    )
+    entry = """
+if __name__ == "__main__":
+    if len(sys.argv) == 3 and sys.argv[1] == "metrics":
+        emit(lambda: metrics(caller(), sys.argv[2]))
+    else:
+        print(json.dumps({"ok": False, "error": "operationFailed"}))
+"""
+    return (preamble + "\n\n".join(inspect.getsource(item) for item in METRICS_FUNCTIONS) + entry).encode("utf-8")
+
+
 def helper_ready():
     try:
+        if not os.access(system.HELPER, os.X_OK) or system.POLICY.read_bytes() != system.POLICY_DATA:
+            return False
+        installed = system.HELPER.read_bytes()
+        expected = metrics_helper_code()
+        if installed == expected:
+            return True
         return (
-            os.access(system.HELPER, os.X_OK)
-            and system.POLICY.is_file()
-            and system.HELPER.read_bytes() == SYSTEM_CODE.read_bytes()
+            hashlib.sha256(expected).hexdigest() == LEGACY_METRICS_ARTIFACT
+            and hashlib.sha256(installed).hexdigest() in LEGACY_METRICS_HELPERS
         )
     except OSError:
         return False
@@ -320,7 +362,7 @@ def execute(args):
     if action == "metrics":
         return call_authorized([str(system.HELPER), "metrics", system.valid_name(extra[0])])
     if action == "install":
-        elevate(action, data=SYSTEM_CODE.read_bytes())
+        elevate(action, data=metrics_helper_code())
         return snapshot()
 
     name = system.valid_name(extra[0])

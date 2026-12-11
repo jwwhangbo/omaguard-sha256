@@ -15,6 +15,42 @@ CONFIG = b"[Interface]\nAddress = 10.8.0.2/24\n[Peer]\nEndpoint = <img src=test>
 HOOK = CONFIG + b"PostUp = echo sample\n"
 
 
+class HelperCompatibilityTest(unittest.TestCase):
+    def test_unrelated_system_update_keeps_installed_helper_ready(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            helper = root / "metrics"
+            helper.write_bytes(backend.SYSTEM_CODE.read_bytes())
+            helper.chmod(0o755)
+            policy = root / "metrics.policy"
+            policy.write_bytes(system.POLICY_DATA)
+            updated = root / "system.py"
+            updated.write_bytes(helper.read_bytes() + b"\n# Unrelated tunnel update\n")
+            with patch.multiple(system, HELPER=helper, POLICY=policy), patch.object(backend, "SYSTEM_CODE", updated):
+                self.assertTrue(backend.helper_ready())
+
+
+    def test_helper_checks_metrics_code_and_policy(self):
+        import subprocess
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            helper = root / "metrics"
+            code = backend.metrics_helper_code()
+            helper.write_bytes(code)
+            helper.chmod(0o755)
+            policy = root / "metrics.policy"
+            policy.write_bytes(system.POLICY_DATA)
+            with patch.multiple(system, HELPER=helper, POLICY=policy):
+                self.assertTrue(backend.helper_ready())
+                with patch.object(backend, "metrics_helper_code", return_value=code + b"\n# Metrics update\n"):
+                    self.assertFalse(backend.helper_ready())
+                policy.write_bytes(b"unexpected policy")
+                self.assertFalse(backend.helper_ready())
+            result = subprocess.check_output([str(helper), "install"], text=True)
+            self.assertEqual(json.loads(result), {"ok": False, "error": "operationFailed"})
+
+
 class BootDetectionTest(unittest.TestCase):
     def test_real_template_enable_and_disable(self):
         import shutil
