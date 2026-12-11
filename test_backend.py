@@ -74,6 +74,19 @@ class ProfilesTest(unittest.TestCase):
             backend.execute(["import", str(config)])
         self.assertEqual(backend.profile("test").read_bytes(), CONFIG)
 
+    def test_allowed_ips_from_all_peers_appear_in_saved_profile(self):
+        config = self.locations / "allowed.conf"
+        config.write_bytes(
+            b"[Interface]\nAddress = 10.8.0.2/24\n"
+            b"[Peer]\nAllowedIPs = 10.8.0.0/24, fd00::/64 # local networks\n"
+            b"AllowedIPs = 192.168.1.0/24\n"
+            b"[Peer]\nAllowedIPs = 0.0.0.0/0, ::/0\n"
+        )
+        backend.execute(["import", str(config)])
+        profile = backend.execute(["list"])["profiles"][0]
+        self.assertEqual(profile["addresses"], "10.8.0.2/24")
+        self.assertEqual(profile["allowedIPs"], "10.8.0.0/24, fd00::/64, 192.168.1.0/24, 0.0.0.0/0, ::/0")
+
     def test_hook_approval_is_bound_to_exact_content(self):
         config = self.locations / "test.conf"
         config.write_bytes(HOOK)

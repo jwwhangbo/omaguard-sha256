@@ -696,6 +696,8 @@ BarWidget {
               Label { Layout.fillWidth: true; text: root.selected?.addresses || "—"; wrapMode: Text.WrapAnywhere }
               Label { text: root.t("endpoints"); opacity: 0.68 }
               Label { Layout.fillWidth: true; text: root.selected?.endpoints || "—"; wrapMode: Text.WrapAnywhere }
+              Label { text: "AllowedIPs"; opacity: 0.68; Layout.alignment: Qt.AlignTop }
+              Label { Layout.fillWidth: true; text: root.selected?.allowedIPs || "—"; wrapMode: Text.WrapAnywhere }
             }
 
             Action {

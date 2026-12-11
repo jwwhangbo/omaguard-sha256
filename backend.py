@@ -44,8 +44,11 @@ def describe(name, data):
     lines = [line.partition("#")[0].strip() for line in config.split("\n")]
     if "[Interface]" not in lines or "\x00" in config:
         raise Failure("invalidFile")
-    hooks, addresses, endpoints = [], [], []
+    hooks, addresses, endpoints, allowed_ips = [], [], [], []
+    in_peer = False
     for line in lines:
+        if line.startswith("["):
+            in_peer = line.casefold() == "[peer]"
         key, separator, value = line.partition("=")
         if not separator:
             continue
@@ -56,6 +59,9 @@ def describe(name, data):
             addresses.extend(value.split(","))
         if key == "endpoint":
             endpoints.append(value)
+        if key == "allowedips" and in_peer:
+            allowed_ips.extend(part.strip() for part in value.split(",") if part.strip())
+    allowed_ips_text = ", ".join(allowed_ips)
     digest = hashlib.sha256(data).hexdigest()
     _, marker = system.paths(os.getuid(), name)
     active = bool(system.active_index(marker, name))
@@ -63,6 +69,7 @@ def describe(name, data):
         "name": name,
         "addresses": ", ".join(part.strip() for part in addresses)[:240],
         "endpoints": ", ".join(endpoints)[:240],
+        "allowedIPs": allowed_ips_text if len(allowed_ips_text) <= 1024 else allowed_ips_text[:1023] + "…",
         "hooks": bool(hooks),
         "digest": digest,
         "active": active,
