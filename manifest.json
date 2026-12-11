@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "lg.omaguard",
+  "name": "Omaguard",
+  "version": "0.1.0",
+  "author": "lg",
+  "description": "Manage WireGuard tunnels from the Omarchy bar.",
+  "kinds": ["bar-widget"],
+  "entryPoints": { "barWidget": "BarWidget.qml" },
+  "barWidget": {
+    "displayName": "Omaguard",
+    "description": "Manage WireGuard tunnels from the Omarchy bar.",
+    "category": "System",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}
