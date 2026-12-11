@@ -70,5 +70,13 @@
   "phrase4": "回線を見守り中",
   "phrase5": "ドラゴンを起こし中",
   "phrase6": "トンネルを封印中",
-  "phrase7": "UDP にささやき中"
+  "phrase7": "UDP にささやき中",
+  "editProfile": "トンネルプロファイルを編集",
+  "saveProfile": "プロファイルを保存",
+  "editPeer": "ピア %1",
+  "invalidEdit": "有効なインターフェースアドレス、ピアのエンドポイント、AllowedIPs を入力してください。",
+  "profileChanged": "プロファイルまたは接続が変更されました。エディターを開き直して再試行してください。",
+  "systemRename": "systemd が管理するインターフェースの名前はここでは変更できません。",
+  "editReconnectFailed": "再接続に失敗しました。Omaguard は以前の設定を保持しました。",
+  "reconnectRestoreFailed": "再接続に失敗し、Omaguard は以前の接続を復元できませんでした。"
 }

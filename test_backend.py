@@ -1,3 +1,6 @@
+import hashlib
+import io
+import json
 import os
 from pathlib import Path
 import tempfile
@@ -86,6 +89,90 @@ class ProfilesTest(unittest.TestCase):
         profile = backend.execute(["list"])["profiles"][0]
         self.assertEqual(profile["addresses"], "10.8.0.2/24")
         self.assertEqual(profile["allowedIPs"], "10.8.0.0/24, fd00::/64, 192.168.1.0/24, 0.0.0.0/0, ::/0")
+
+    def editable_profile(self):
+        data = (
+            b"[Interface]\nPrivateKey = key\nAddress = 10.8.0.2/24\nDNS = 1.1.1.1\n"
+            b"[Peer]\nPublicKey = one\nEndpoint = one.example:51820\nAllowedIPs = 10.9.0.0/24\n"
+            b"[Peer]\nPublicKey = two\nAllowedIPs = 10.10.0.0/24\n"
+        )
+        file = self.locations / "edit.conf"
+        file.write_bytes(data)
+        backend.execute(["import", str(file)])
+        fields = backend.execute(["editFields", "edit"])["editFields"]
+        return data, fields
+
+    def save_fields(self, fields):
+        stdin = type("Stdin", (), {"buffer": io.BytesIO(json.dumps(fields).encode())})()
+        with patch.object(backend.sys, "stdin", stdin):
+            return backend.execute(["saveProfile", "edit", "check", ""])
+
+    def test_save_preserves_peer_mapping_and_other_settings(self):
+        original, fields = self.editable_profile()
+        fields["name"] = "renamed"
+        fields["addresses"] = "10.8.0.3/24, fd00::2/64"
+        fields["peers"][0] = {"endpoint": "[2001:db8::1]:51820", "allowedIPs": "10.12.0.0/24"}
+        with patch.object(backend, "elevate") as elevate:
+            result = self.save_fields(fields)
+        saved = backend.profile("renamed").read_bytes()
+        self.assertEqual(result["selected"], "renamed")
+        self.assertFalse(backend.profile("edit").exists())
+        self.assertIn(b"PrivateKey = key\n", saved)
+        self.assertIn(b"DNS = 1.1.1.1\n", saved)
+        self.assertTrue(saved.endswith(original[original.index(b"[Peer]\nPublicKey = two"):]))
+        self.assertIn(b"Endpoint = [2001:db8::1]:51820\n", saved)
+        elevate.assert_not_called()
+
+    def test_save_rejects_injected_directives(self):
+        original, fields = self.editable_profile()
+        fields["addresses"] = "fd00::2%test\nPostUp = echo injected"
+        with self.assertRaisesRegex(system.Failure, "invalidEdit"):
+            self.save_fields(fields)
+        self.assertEqual(backend.profile("edit").read_bytes(), original)
+
+    def test_active_save_reconnects_and_failed_save_restores_file(self):
+        original, fields = self.editable_profile()
+        fields["addresses"] = "10.8.0.3/24"
+        _, marker = system.paths(os.getuid(), "edit")
+        marker.parent.mkdir(parents=True)
+        marker.write_text("42")
+        with patch.object(system, "interface_index", return_value=42):
+            with patch.object(backend, "elevate", side_effect=system.Failure("editReconnectFailed")):
+                with self.assertRaisesRegex(system.Failure, "editReconnectFailed"):
+                    self.save_fields(fields)
+            self.assertEqual(backend.profile("edit").read_bytes(), original)
+            with patch.object(backend, "elevate") as elevate:
+                result = self.save_fields(fields)
+            self.assertEqual(result["transition"], "connected")
+            self.assertEqual(elevate.call_args.args[:2], ("reconnect", "edit"))
+            self.assertIn(b"Address = 10.8.0.3/24", elevate.call_args.args[2])
+
+    def test_service_restart_restores_previous_config_on_failure(self):
+        self.services.add("edit")
+        old, fields = self.editable_profile()
+        fields["addresses"] = "10.8.0.3/24"
+        new = backend.edited_config(old, fields)
+        directory = self.locations / "system"
+        directory.mkdir()
+        path = directory / "edit.conf"
+        path.write_bytes(old)
+
+        def service(action, name, data, approval):
+            if action == "stop":
+                self.services.clear()
+            elif path.read_bytes() == new:
+                raise system.Failure("operationFailed")
+            else:
+                self.services.add(name)
+            return {}
+
+        digest = hashlib.sha256(old).hexdigest()
+        with patch.object(system, "SYSTEM", directory), patch.object(system, "service_action", side_effect=service) as call:
+            with self.assertRaisesRegex(system.Failure, "operationFailed"):
+                system.edit_service(os.getuid(), "edit", new, digest, True, False)
+        self.assertEqual(path.read_bytes(), old)
+        self.assertIn("edit", self.services)
+        self.assertEqual([entry.args[0] for entry in call.call_args_list], ["stop", "start", "start"])
 
     def test_hook_approval_is_bound_to_exact_content(self):
         config = self.locations / "test.conf"

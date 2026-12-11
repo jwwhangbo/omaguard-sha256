@@ -19,6 +19,7 @@ BarWidget {
   property var systemProfiles: null
   property bool importMenu: false
   property var confirmation: null
+  property var editDraft: null
   property var errors: ({})
   property bool helperInstalled: false
   property var toolsAvailable: null
@@ -56,6 +57,7 @@ BarWidget {
   function close() {
     // PopupCard keeps painting during its exit animation.
     popupOpen = false
+    editDraft = null
   }
 
   function showMode(next) {
@@ -64,6 +66,7 @@ BarWidget {
       return
     }
     confirmation = null
+    editDraft = null
     systemProfiles = null
     importMenu = false
     mode = next
@@ -89,9 +92,12 @@ BarWidget {
       return
     }
     const profile = name || ""
-    request = { action, name: profile }
+    request = { action, name: profile, args }
     if (action !== "list") setError(profile, "")
-    operation.command = ["/usr/bin/python", "-B", root.program, action].concat(args || [])
+    const values = args || []
+    operation.stdinEnabled = action === "saveProfile"
+    operation.command = ["/usr/bin/python", "-B", root.program, action].concat(
+      operation.stdinEnabled ? values.slice(0, 3) : values)
     operation.running = true
   }
 
@@ -122,7 +128,10 @@ BarWidget {
   function approveHooks(mode) {
     const pending = confirmation
     confirmation = null
-    perform(pending.action, pending.name, [pending.name, mode, pending.digest])
+    const args = pending.action === "saveProfile"
+      ? [pending.name, mode, pending.digest, pending.fields]
+      : [pending.name, mode, pending.digest]
+    perform(pending.action, pending.name, args)
   }
 
   function applySnapshot(result) {
@@ -148,13 +157,17 @@ BarWidget {
       if (finished.action !== "list") Qt.callLater(refresh)
       return
     }
+    if (result.edited) editDraft = null
     applySnapshot(result)
+    if (result.editFields && popupOpen && mode === "details" && selection === finished.name)
+      editDraft = result.editFields
     if (popupOpen && result.selected && finished.action === "importSystem") {
       importMenu = false
       systemProfiles = null
     }
     if (result.confirmHooks && popupOpen)
-      confirmation = { kind: "hooks", action: finished.action, name: finished.name, digest: result.digest }
+      confirmation = { kind: "hooks", action: finished.action, name: finished.name,
+        digest: result.digest, fields: finished.args?.[3] }
     if (result.names !== undefined && popupOpen && mode === "details")
       systemProfiles = result.names
     if (result.transition) {
@@ -229,7 +242,7 @@ BarWidget {
   }
 
   Component.onCompleted: refresh()
-  onSelectionChanged: resetMetrics()
+  onSelectionChanged: { editDraft = null; resetMetrics() }
   onSamplingChanged: if (popupOpen) resetMetrics()
 
   Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
@@ -248,6 +261,12 @@ BarWidget {
 
   Process {
     id: operation
+    onStarted: {
+      if (root.request?.action === "saveProfile") {
+        write(root.request.args[3] + "\n")
+        stdinEnabled = false
+      }
+    }
     stdout: StdioCollector { id: resultOutput }
     onExited: root.complete(root.parseReply(resultOutput.text))
   }
@@ -625,29 +644,44 @@ BarWidget {
             width: detailScroll.availableWidth
             spacing: Style.space(8)
 
-            ColumnLayout {
+            RowLayout {
               Layout.fillWidth: true
-              spacing: Style.space(2)
-
-              Heading { text: root.importMenu ? root.t("add") : root.selected ? root.selected.name : root.t("select") }
-
-              Text {
-                id: tunnelMeta
+              ColumnLayout {
                 Layout.fillWidth: true
-                textFormat: Text.PlainText
-                text: {
-                  if (root.importMenu || !root.selected) return ""
-                  if (root.busy && root.request?.name === root.selection) return root.t("busy").toUpperCase()
-                  if (root.selected.active) return details.connectionPhrase.toUpperCase()
-                  return root.t("disconnected").toUpperCase()
+                spacing: Style.space(2)
+
+                Heading { text: root.importMenu ? root.t("add") : root.selected ? root.selected.name : root.t("select") }
+
+                Text {
+                  id: tunnelMeta
+                  Layout.fillWidth: true
+                  textFormat: Text.PlainText
+                  text: {
+                    if (root.importMenu || !root.selected) return ""
+                    if (root.busy && root.request?.name === root.selection) return root.t("busy").toUpperCase()
+                    if (root.selected.active) return details.connectionPhrase.toUpperCase()
+                    return root.t("disconnected").toUpperCase()
+                  }
+                  visible: text !== ""
+                  color: Qt.darker(root.ink, 1.4)
+                  font.family: Style.font.family
+                  font.pixelSize: Style.font.caption
+                  font.bold: true
+                  font.letterSpacing: 1.2
+                  elide: Text.ElideRight
                 }
-                visible: text !== ""
-                color: Qt.darker(root.ink, 1.4)
-                font.family: Style.font.family
-                font.pixelSize: Style.font.caption
-                font.bold: true
-                font.letterSpacing: 1.2
-                elide: Text.ElideRight
+              }
+              Action {
+                visible: !!root.selected?.local && !root.importMenu
+                enabled: !root.busy && !root.selected?.external && !root.selected?.conflict
+                iconText: "󰏫"
+                tooltipText: root.t("editProfile")
+                Accessible.name: root.t("editProfile")
+                selected: !!root.editDraft
+                onClicked: {
+                  if (root.editDraft) return
+                  root.perform("editFields", root.selection, [root.selection])
+                }
               }
             }
             Label {
@@ -684,7 +718,7 @@ BarWidget {
             }
 
             GridLayout {
-              visible: !!root.selected && !root.importMenu
+              visible: !!root.selected && !root.importMenu && !root.editDraft
               columns: 2
               columnSpacing: Style.space(12)
               rowSpacing: Style.space(4)
@@ -700,8 +734,82 @@ BarWidget {
               Label { Layout.fillWidth: true; text: root.selected?.allowedIPs || "—"; wrapMode: Text.WrapAnywhere }
             }
 
+
+            ColumnLayout {
+              visible: !!root.editDraft && !root.importMenu
+              enabled: !root.busy
+              Layout.fillWidth: true
+              spacing: Style.space(6)
+
+              Label { text: root.t("interface") }
+              TextField {
+                Layout.fillWidth: true
+                foreground: root.ink
+                readOnly: root.editDraft?.renameable === false
+                text: root.editDraft?.name || ""
+                Accessible.name: root.t("interface")
+                onTextEdited: root.editDraft.name = text
+              }
+
+              Label { text: root.t("addresses") }
+              TextField {
+                Layout.fillWidth: true
+                foreground: root.ink
+                text: root.editDraft?.addresses || ""
+                Accessible.name: root.t("addresses")
+                onTextEdited: root.editDraft.addresses = text
+              }
+
+              Repeater {
+                model: root.editDraft?.peers || []
+                ColumnLayout {
+                  required property int index
+                  required property var modelData
+                  Layout.fillWidth: true
+                  spacing: Style.space(6)
+                  Heading {
+                    visible: (root.editDraft?.peers.length || 0) > 1
+                    text: root.t("editPeer").arg(Commons.I18n.formatNumber(index + 1))
+                  }
+                  Label { text: root.t("endpoints") }
+                  TextField {
+                    Layout.fillWidth: true
+                    foreground: root.ink
+                    text: modelData.endpoint
+                    Accessible.name: root.t("endpoints")
+                    onTextEdited: root.editDraft.peers[index].endpoint = text
+                  }
+                  Label { text: "AllowedIPs" }
+                  TextField {
+                    Layout.fillWidth: true
+                    foreground: root.ink
+                    text: modelData.allowedIPs
+                    Accessible.name: "AllowedIPs"
+                    onTextEdited: root.editDraft.peers[index].allowedIPs = text
+                  }
+                }
+              }
+
+              RowLayout {
+                Layout.alignment: Qt.AlignRight
+                Action {
+                  iconText: "󰅖"
+                  tooltipText: root.t("cancel")
+                  Accessible.name: root.t("cancel")
+                  onClicked: root.editDraft = null
+                }
+                Action {
+                  iconText: "󰄬"
+                  tooltipText: root.t("saveProfile")
+                  Accessible.name: root.t("saveProfile")
+                  onClicked: root.perform("saveProfile", root.selection,
+                    [root.selection, "check", "", JSON.stringify(root.editDraft)])
+                }
+              }
+            }
+
             Action {
-              visible: !!root.selected && !root.importMenu
+              visible: !!root.selected && !root.importMenu && !root.editDraft
               text: root.t(root.selected?.external ? (root.selected.local ? "pair" : "choosePair") : root.selected?.active ? "disconnect" : "connect")
               bordered: true
               enabled: !root.busy && root.toolsAvailable && !!root.selected && !root.selected.conflict
@@ -710,7 +818,7 @@ BarWidget {
 
             RowLayout {
               Layout.fillWidth: true
-              visible: !!root.selected && !root.importMenu
+              visible: !!root.selected && !root.importMenu && !root.editDraft
               Label { Layout.fillWidth: true; text: root.t("boot"); wrapMode: Text.Wrap }
               ToggleSwitch {
                 checked: !!root.selected?.boot

@@ -70,5 +70,13 @@
   "phrase4": "正在守護線路",
   "phrase5": "正在喚醒巨龍",
   "phrase6": "正在封閉通道",
-  "phrase7": "正在對 UDP 低語"
+  "phrase7": "正在對 UDP 低語",
+  "editProfile": "編輯通道設定檔",
+  "saveProfile": "儲存設定檔",
+  "editPeer": "對等端 %1",
+  "invalidEdit": "請輸入有效的介面位址、對等端端點和 AllowedIPs。",
+  "profileChanged": "設定檔或連線已變更，請重新開啟編輯器後再試。",
+  "systemRename": "無法在此重新命名由 systemd 管理的介面。",
+  "editReconnectFailed": "重新連線失敗。Omaguard 已保留原設定。",
+  "reconnectRestoreFailed": "重新連線失敗，Omaguard 無法恢復原連線。"
 }

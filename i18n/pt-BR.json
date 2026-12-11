@@ -70,5 +70,13 @@
   "phrase4": "Protegendo a conexão",
   "phrase5": "Acordando o dragão",
   "phrase6": "Selando túneis",
-  "phrase7": "Sussurrando por UDP"
+  "phrase7": "Sussurrando por UDP",
+  "editProfile": "Editar perfil do túnel",
+  "saveProfile": "Salvar perfil",
+  "editPeer": "Par %1",
+  "invalidEdit": "Informe endereços de interface, endpoints dos pares e AllowedIPs válidos.",
+  "profileChanged": "O perfil ou a conexão mudou. Reabra o editor e tente novamente.",
+  "systemRename": "Uma interface gerenciada pelo systemd não pode ser renomeada aqui.",
+  "editReconnectFailed": "Falha ao reconectar. O Omaguard manteve a configuração anterior.",
+  "reconnectRestoreFailed": "Falha ao reconectar, e o Omaguard não conseguiu restaurar a conexão anterior."
 }

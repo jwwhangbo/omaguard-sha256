@@ -158,56 +158,127 @@ def change(uid, action, name, config):
     RUNTIME.mkdir(mode=0o755, exist_ok=True)
     with (RUNTIME / "lock").open("ab") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        snapshot, marker = paths(uid, name)
-        active = active_index(marker, name)
-        if action in ("up", "pair"):
-            if active:
-                raise Failure("alreadyActive")
-            if action == "pair":
-                index = wireguard_links().get(name)
-                if not index or name in unit_names("list-units", "active"):
-                    raise Failure("nameInUse")
-                for other in (RUNTIME / "status").glob("*/" + name):
-                    if active_index(other, name):
-                        raise Failure("nameInUse")
-            elif interface_index(name):
-                raise Failure("nameInUse")
-            if not config or len(config) > LIMIT:
-                raise Failure("invalidFile")
-            snapshot.parent.parent.mkdir(mode=0o700, exist_ok=True)
-            snapshot.parent.mkdir(mode=0o700, exist_ok=True)
-            marker.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
-            atomic_write(snapshot, config, 0o600)
-            if action == "pair":
-                if interface_index(name) != index:
-                    raise Failure("offline")
-                atomic_write(marker, str(index).encode(), 0o644)
-                return {}
-        elif not active:
-            if interface_index(name):
-                raise Failure("nameInUse")
-            snapshot.unlink(missing_ok=True)
-            marker.unlink(missing_ok=True)
-            return {}
+        return change_locked(uid, action, name, config)
 
-        # All hook output stays out of the UI and may contain secrets.
-        with tempfile.TemporaryDirectory(dir=snapshot.parent) as directory:
-            working_config = Path(directory) / snapshot.name
-            atomic_write(working_config, snapshot.read_bytes(), 0o600)
-            result = subprocess.run(
-                ["/usr/bin/wg-quick", action, working_config],
-                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                check=False, cwd="/", env={"PATH": "/usr/bin:/usr/sbin", "LC_ALL": "C"},
-            )
-        index = interface_index(name)
-        if index and ((action == "up" and not result.returncode) or index == active):
+
+def change_locked(uid, action, name, config):
+    snapshot, marker = paths(uid, name)
+    active = active_index(marker, name)
+    if action in ("up", "pair"):
+        if active:
+            raise Failure("alreadyActive")
+        if action == "pair":
+            index = wireguard_links().get(name)
+            if not index or name in unit_names("list-units", "active"):
+                raise Failure("nameInUse")
+            for other in (RUNTIME / "status").glob("*/" + name):
+                if active_index(other, name):
+                    raise Failure("nameInUse")
+        elif interface_index(name):
+            raise Failure("nameInUse")
+        if not config or len(config) > LIMIT:
+            raise Failure("invalidFile")
+        snapshot.parent.parent.mkdir(mode=0o700, exist_ok=True)
+        snapshot.parent.mkdir(mode=0o700, exist_ok=True)
+        marker.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
+        atomic_write(snapshot, config, 0o600)
+        if action == "pair":
+            if interface_index(name) != index:
+                raise Failure("offline")
             atomic_write(marker, str(index).encode(), 0o644)
-        else:
-            snapshot.unlink(missing_ok=True)
-            marker.unlink(missing_ok=True)
-        if result.returncode or (action == "up" and not index) or (action == "down" and index == active):
-            raise Failure("connectFailed" if action == "up" else "disconnectFailed")
+            return {}
+    elif not active:
+        if interface_index(name):
+            raise Failure("nameInUse")
+        snapshot.unlink(missing_ok=True)
+        marker.unlink(missing_ok=True)
         return {}
+
+    # All hook output stays out of the UI and may contain secrets.
+    with tempfile.TemporaryDirectory(dir=snapshot.parent) as directory:
+        working_config = Path(directory) / snapshot.name
+        atomic_write(working_config, snapshot.read_bytes(), 0o600)
+        result = subprocess.run(
+            ["/usr/bin/wg-quick", action, working_config],
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            check=False, cwd="/", env={"PATH": "/usr/bin:/usr/sbin", "LC_ALL": "C"},
+        )
+    index = interface_index(name)
+    if index and ((action == "up" and not result.returncode) or index == active):
+        atomic_write(marker, str(index).encode(), 0o644)
+    else:
+        snapshot.unlink(missing_ok=True)
+        marker.unlink(missing_ok=True)
+    if result.returncode or (action == "up" and not index) or (action == "down" and index == active):
+        raise Failure("connectFailed" if action == "up" else "disconnectFailed")
+    return {}
+
+
+def reconnect(uid, name, new_name, config):
+    name, new_name = valid_name(name), valid_name(new_name)
+    RUNTIME.mkdir(mode=0o755, exist_ok=True)
+    with (RUNTIME / "lock").open("ab") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        return reconnect_locked(uid, name, new_name, config)
+
+
+def reconnect_locked(uid, name, new_name, config):
+    saved, marker = paths(uid, name)
+    if not active_index(marker, name) or name in unit_names("list-units", "active"):
+        raise Failure("profileChanged")
+    if new_name != name and interface_index(new_name):
+        raise Failure("nameInUse")
+    previous = private_read(saved)
+    try:
+        change_locked(uid, "down", name, b"")
+        change_locked(uid, "up", new_name, config)
+    except (Failure, OSError, subprocess.SubprocessError) as error:
+        try:
+            if not active_index(marker, name):
+                change_locked(uid, "up", name, previous)
+        except (Failure, OSError, subprocess.SubprocessError) as rollback:
+            raise Failure("reconnectRestoreFailed") from rollback
+        raise Failure("editReconnectFailed") from error
+    return {}
+
+
+def edit_service(uid, name, config, expected, service_active, direct_active):
+    name = valid_name(name)
+    path = SYSTEM / (name + ".conf")
+    try:
+        previous = private_read(path)
+    except FileNotFoundError as error:
+        raise Failure("missingSystemConfig") from error
+    if hashlib.sha256(previous).hexdigest() != expected:
+        raise Failure("differentConfig")
+    if service_active != (name in unit_names("list-units", "active")):
+        raise Failure("profileChanged")
+    _, marker = paths(uid, name)
+    if not service_active and (direct_active != bool(active_index(marker, name))
+                               or (not direct_active and interface_index(name))):
+        raise Failure("profileChanged")
+    installed = False
+    try:
+        if service_active:
+            service_action("stop", name, b"", "")
+        atomic_write(path, config, 0o600)
+        installed = True
+        if service_active:
+            service_action("start", name, b"", hashlib.sha256(config).hexdigest())
+        elif direct_active:
+            reconnect_locked(uid, name, name, config)
+    except (Failure, OSError, subprocess.SubprocessError) as error:
+        try:
+            if installed:
+                atomic_write(path, previous, 0o600)
+            if service_active and name not in unit_names("list-units", "active"):
+                service_action("start", name, b"", hashlib.sha256(previous).hexdigest())
+        except (Failure, OSError, subprocess.SubprocessError) as rollback:
+            raise Failure("reconnectRestoreFailed") from rollback
+        if isinstance(error, Failure):
+            raise
+        raise Failure("editReconnectFailed") from error
+    return {}
 
 
 def metrics(uid, name):
@@ -243,6 +314,17 @@ def privileged_request(request, uid):
     if action in ("enable", "disable", "start", "stop"):
         return service_action(action, request["name"], base64.b64decode(request["data"], validate=True),
                               request.get("approval", ""))
+    if action in ("reconnect", "editService"):
+        data = base64.b64decode(request["data"], validate=True)
+        if not data or len(data) > LIMIT:
+            raise Failure("invalidEdit")
+        if action == "editService":
+            RUNTIME.mkdir(mode=0o755, exist_ok=True)
+            with (RUNTIME / "lock").open("ab") as lock:
+                fcntl.flock(lock, fcntl.LOCK_EX)
+                return edit_service(uid, request["name"], data, request["previous"],
+                                    request["serviceActive"], request["directActive"])
+        return reconnect(uid, request["name"], request["newName"], data)
     if action in ("up", "down", "pair"):
         return change(uid, action, request["name"], base64.b64decode(request.get("data", ""), validate=True))
     if action == "listSystem":

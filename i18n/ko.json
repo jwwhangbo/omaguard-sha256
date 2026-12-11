@@ -70,5 +70,13 @@
   "phrase4": "통신선을 지키는 중",
   "phrase5": "용을 깨우는 중",
   "phrase6": "터널을 봉인하는 중",
-  "phrase7": "UDP에 속삭이는 중"
+  "phrase7": "UDP에 속삭이는 중",
+  "editProfile": "터널 프로필 편집",
+  "saveProfile": "프로필 저장",
+  "editPeer": "피어 %1",
+  "invalidEdit": "유효한 인터페이스 주소, 피어 엔드포인트, AllowedIPs를 입력하세요.",
+  "profileChanged": "프로필 또는 연결이 변경되었습니다. 편집기를 다시 열고 시도하세요.",
+  "systemRename": "여기서는 systemd가 관리하는 인터페이스의 이름을 변경할 수 없습니다.",
+  "editReconnectFailed": "재연결에 실패했습니다. Omaguard가 이전 설정을 보존했습니다.",
+  "reconnectRestoreFailed": "재연결에 실패했으며 Omaguard가 이전 연결을 복구하지 못했습니다."
 }
