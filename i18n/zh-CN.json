@@ -76,7 +76,6 @@
   "editPeer": "对端 %1",
   "invalidEdit": "请输入有效的接口地址、对端端点和 AllowedIPs。",
   "profileChanged": "配置或连接已更改，请重新打开编辑器后重试。",
-  "systemRename": "无法在此重命名由 systemd 管理的接口。",
   "editReconnectFailed": "重新连接失败。Omaguard 已保留原配置。",
   "reconnectRestoreFailed": "重新连接失败，Omaguard 无法恢复原连接。"
 }

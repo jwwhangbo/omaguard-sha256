@@ -270,17 +270,11 @@ def call_authorized(command, payload=None):
 def save_profile(name, data, current, fields, mode, approval, service, service_active):
     if fields["digest"] != current["digest"]:
         raise Failure("profileChanged")
-    new_name = system.valid_name(fields["name"].strip())
-    old_path, new_path = profile(name), profile(new_name)
-    if new_name != name:
-        if service:
-            raise Failure("systemRename")
-        if new_path.exists():
-            raise Failure("duplicate")
-        if system.interface_index(new_name):
-            raise Failure("nameInUse")
+    if fields.get("name", name) != name:
+        raise Failure("invalidEdit")
+    destination = profile(name)
     updated = edited_config(data, fields)
-    if updated == data and new_name == name:
+    if updated == data:
         return {"edited": True, "selected": name, **snapshot()}
     digest = hashlib.sha256(updated).hexdigest()
     remembered = approved()
@@ -289,29 +283,19 @@ def save_profile(name, data, current, fields, mode, approval, service, service_a
         if mode not in ("once", "remember") or approval != digest:
             return {"confirmHooks": True, "digest": digest}
 
-    if new_name != name:
-        save_new_profile(new_path, updated)
-    else:
-        system.atomic_write(old_path, updated, 0o600)
+    system.atomic_write(destination, updated, 0o600)
     try:
         if active or service:
             elevate("editService" if service else "reconnect", name, updated,
-                    newName=new_name, previous=current["digest"], serviceActive=service_active,
+                    previous=current["digest"], serviceActive=service_active,
                     directActive=current["active"] and not service_active)
     except (Failure, OSError, subprocess.SubprocessError):
-        if new_name != name:
-            new_path.unlink()
-        else:
-            system.atomic_write(old_path, data, 0o600)
+        system.atomic_write(destination, data, 0o600)
         raise
-    if new_name != name:
-        old_path.unlink()
-        remembered.pop(name, None)
     if mode == "remember" and current["hooks"] and approval == digest:
-        remembered[new_name] = digest
-    if new_name != name or mode == "remember":
+        remembered[name] = digest
         system.atomic_write(TRUST, json.dumps(remembered).encode(), 0o600)
-    return {"edited": True, "selected": new_name, "transition": "connected" if active else "", **snapshot()}
+    return {"edited": True, "selected": name, "transition": "connected" if active else "", **snapshot()}
 
 
 def execute(args):
@@ -364,9 +348,9 @@ def execute(args):
             service_active = name in system.unit_names("list-units", "active")
             if current["conflict"] and not service_active:
                 raise Failure("pairFirst")
-            service = service_active or name in system.boot_enabled([name]) or (STORE / "units" / name).exists()
             if action == "editFields":
-                return {"editFields": {"name": name, "renameable": not service, **edit_fields(data)}}
+                return {"editFields": edit_fields(data)}
+            service = service_active or name in system.boot_enabled([name]) or (STORE / "units" / name).exists()
             mode, digest = extra[1:]
             fields = sys.stdin.buffer.readline(system.LIMIT * 2 + 1)
             if len(fields) > system.LIMIT * 2:

@@ -742,14 +742,7 @@ BarWidget {
               spacing: Style.space(6)
 
               Label { text: root.t("interface") }
-              TextField {
-                Layout.fillWidth: true
-                foreground: root.ink
-                readOnly: root.editDraft?.renameable === false
-                text: root.editDraft?.name || ""
-                Accessible.name: root.t("interface")
-                onTextEdited: root.editDraft.name = text
-              }
+              Label { Layout.fillWidth: true; text: root.selection }
 
               Label { text: root.t("addresses") }
               TextField {

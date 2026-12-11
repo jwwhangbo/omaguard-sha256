@@ -214,24 +214,22 @@ def change_locked(uid, action, name, config):
     return {}
 
 
-def reconnect(uid, name, new_name, config):
-    name, new_name = valid_name(name), valid_name(new_name)
+def reconnect(uid, name, config):
+    name = valid_name(name)
     RUNTIME.mkdir(mode=0o755, exist_ok=True)
     with (RUNTIME / "lock").open("ab") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        return reconnect_locked(uid, name, new_name, config)
+        return reconnect_locked(uid, name, config)
 
 
-def reconnect_locked(uid, name, new_name, config):
+def reconnect_locked(uid, name, config):
     saved, marker = paths(uid, name)
     if not active_index(marker, name) or name in unit_names("list-units", "active"):
         raise Failure("profileChanged")
-    if new_name != name and interface_index(new_name):
-        raise Failure("nameInUse")
     previous = private_read(saved)
     try:
         change_locked(uid, "down", name, b"")
-        change_locked(uid, "up", new_name, config)
+        change_locked(uid, "up", name, config)
     except (Failure, OSError, subprocess.SubprocessError) as error:
         try:
             if not active_index(marker, name):
@@ -266,7 +264,7 @@ def edit_service(uid, name, config, expected, service_active, direct_active):
         if service_active:
             service_action("start", name, b"", hashlib.sha256(config).hexdigest())
         elif direct_active:
-            reconnect_locked(uid, name, name, config)
+            reconnect_locked(uid, name, config)
     except (Failure, OSError, subprocess.SubprocessError) as error:
         try:
             if installed:
@@ -324,7 +322,7 @@ def privileged_request(request, uid):
                 fcntl.flock(lock, fcntl.LOCK_EX)
                 return edit_service(uid, request["name"], data, request["previous"],
                                     request["serviceActive"], request["directActive"])
-        return reconnect(uid, request["name"], request["newName"], data)
+        return reconnect(uid, request["name"], data)
     if action in ("up", "down", "pair"):
         return change(uid, action, request["name"], base64.b64decode(request.get("data", ""), validate=True))
     if action == "listSystem":

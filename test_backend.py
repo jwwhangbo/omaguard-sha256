@@ -109,19 +109,27 @@ class ProfilesTest(unittest.TestCase):
 
     def test_save_preserves_peer_mapping_and_other_settings(self):
         original, fields = self.editable_profile()
-        fields["name"] = "renamed"
         fields["addresses"] = "10.8.0.3/24, fd00::2/64"
         fields["peers"][0] = {"endpoint": "[2001:db8::1]:51820", "allowedIPs": "10.12.0.0/24"}
         with patch.object(backend, "elevate") as elevate:
             result = self.save_fields(fields)
-        saved = backend.profile("renamed").read_bytes()
-        self.assertEqual(result["selected"], "renamed")
-        self.assertFalse(backend.profile("edit").exists())
+        saved = backend.profile("edit").read_bytes()
+        self.assertEqual(result["selected"], "edit")
         self.assertIn(b"PrivateKey = key\n", saved)
         self.assertIn(b"DNS = 1.1.1.1\n", saved)
         self.assertTrue(saved.endswith(original[original.index(b"[Peer]\nPublicKey = two"):]))
         self.assertIn(b"Endpoint = [2001:db8::1]:51820\n", saved)
         elevate.assert_not_called()
+
+    def test_save_rejects_an_interface_rename(self):
+        original, fields = self.editable_profile()
+        fields["name"] = "renamed"
+        with patch.object(backend, "elevate") as elevate:
+            with self.assertRaisesRegex(system.Failure, "invalidEdit"):
+                self.save_fields(fields)
+            elevate.assert_not_called()
+        self.assertEqual(backend.profile("edit").read_bytes(), original)
+        self.assertFalse(backend.profile("renamed").exists())
 
     def test_save_rejects_injected_directives(self):
         original, fields = self.editable_profile()

@@ -76,7 +76,6 @@
   "editPeer": "Peer %1",
   "invalidEdit": "Enter valid interface addresses, peer endpoints, and AllowedIPs.",
   "profileChanged": "The profile or connection changed. Reopen the editor and try again.",
-  "systemRename": "A systemd-managed interface cannot be renamed here.",
   "editReconnectFailed": "Reconnect failed. Omaguard kept the previous configuration.",
   "reconnectRestoreFailed": "Reconnect failed and Omaguard could not restore the previous connection."
 }

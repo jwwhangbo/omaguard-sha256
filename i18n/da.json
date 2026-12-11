@@ -76,7 +76,6 @@
   "editPeer": "Modpart %1",
   "invalidEdit": "Indtast gyldige grænsefladeadresser, endepunkter og AllowedIPs.",
   "profileChanged": "Profilen eller forbindelsen er ændret. Åbn redigeringen igen, og prøv igen.",
-  "systemRename": "En grænseflade, som systemd administrerer, kan ikke omdøbes her.",
   "editReconnectFailed": "Genforbindelsen mislykkedes. Omaguard beholdt den tidligere konfiguration.",
   "reconnectRestoreFailed": "Genforbindelsen mislykkedes, og Omaguard kunne ikke gendanne den tidligere forbindelse."
 }
