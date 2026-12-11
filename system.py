@@ -20,11 +20,11 @@ NAME = re.compile(r"[A-Za-z0-9_=+.-]{1,15}\Z")
 RUNTIME = Path("/run/omaguard")
 SYSTEM = Path("/etc/wireguard")
 HELPER = Path("/usr/local/libexec/omaguard-metrics")
-POLICY = Path("/usr/share/polkit-1/actions/io.github.lg.omaguard.metrics.policy")
+POLICY = Path("/usr/share/polkit-1/actions/io.github.jwwhangbo.omaguard.metrics.policy")
 POLICY_DATA = b"""<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN" "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
 <policyconfig>
-  <action id="io.github.lg.omaguard.metrics">
+  <action id="io.github.jwwhangbo.omaguard.metrics">
     <description>Read statistics for your Omaguard tunnel</description>
     <message>Authentication is required to read Omaguard tunnel statistics</message>
     <defaults><allow_any>no</allow_any><allow_inactive>no</allow_inactive><allow_active>yes</allow_active></defaults>

@@ -9,7 +9,7 @@ import qs.Ui
 
 BarWidget {
   id: root
-  moduleName: "lg.omaguard"
+  moduleName: "jwwhangbo.omaguard"
 
   property bool popupOpen: false
   property string mode: "quick"
