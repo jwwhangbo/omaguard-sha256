@@ -2,9 +2,10 @@
   "schemaVersion": 1,
   "id": "jwwhangbo.omaguard",
   "name": "Omaguard",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "author": "jwwhangbo",
-  "description": "Manage WireGuard tunnels from the Omarchy bar.",
+  "license": "MIT",
+  "description": "A wireguard wrapper client for omarchy",
   "kinds": ["bar-widget"],
   "entryPoints": { "barWidget": "BarWidget.qml" },
   "barWidget": {
