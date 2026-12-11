@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "jwwhangbo.omaguard",
   "name": "Omaguard",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "author": "jwwhangbo",
   "license": "MIT",
   "description": "A wireguard wrapper client for omarchy",
