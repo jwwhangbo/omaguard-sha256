@@ -14,11 +14,13 @@ omarchy plugin add https://github.com/jwwhangbo/omaguard.git --enable
 
 ### Requirements
 
-Omaguard needs the Omarchy shell, Python, Polkit with Omarchy’s desktop authentication agent, and the Arch `wireguard-tools` package. If a profile uses `DNS =`, `wg-quick` requires a working `resolvconf` provider. On Arch, one option is `openresolv`. If `wireguard-tools` is missing, left-click or right-click the bar icon to open the installation prompt. Select **Install wireguard-tools** to launch the installer in a terminal.
+Omaguard requires `wireguard-tools`. If it’s missing, left-click or right-click the bar icon and select **Install wireguard-tools**, or run the command below.
 
 ```sh
 omarchy pkg add wireguard-tools
 ```
+
+If your WireGuard config includes a line that starts with `DNS =`, `wg-quick` uses the `resolvconf` command to apply those DNS settings. If the command is missing, install `openresolv`. If your system uses `systemd-resolved`, install `systemd-resolvconf` instead.
 
 ## Features
 
