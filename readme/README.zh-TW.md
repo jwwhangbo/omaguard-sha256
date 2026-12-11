@@ -40,9 +40,29 @@ Omaguard 將匯入的設定與金鑰存放於 `${XDG_DATA_HOME:-$HOME/.local/sha
 
 **開機時自動連線**會啟用或停用 `wg-quick@NAME.service`。此設定在下次開機時生效，與目前的連線分開。啟用匯入的設定檔時，Omaguard 會視需要在 `/etc/wireguard/NAME.conf` 建立僅供 root 存取的副本。若有不同的系統設定，會保留原設定。關閉開機連線後，系統設定仍可供日後使用。
 
-## 移除
+## 更新與解除安裝
 
-停用外掛程式前，請先中斷作用中的通道，讓 `wg-quick` 清理路由並執行中斷掛鉤。執行 `omarchy plugin disable jwwhangbo.omaguard` 可從狀態列移除小工具，執行 `omarchy plugin remove jwwhangbo.omaguard` 可移除已安裝的外掛程式。已儲存的設定檔會留在資料目錄，可先備份想保留的設定，再從該目錄刪除。
+更新從 GitHub 安裝的外掛程式
+
+```sh
+omarchy plugin update jwwhangbo.omaguard
+```
+
+停用或解除安裝外掛程式前，請先中斷作用中的通道，讓 `wg-quick` 清理路由並執行中斷掛鉤。
+
+從狀態列移除小工具
+
+```sh
+omarchy plugin disable jwwhangbo.omaguard
+```
+
+解除安裝外掛程式
+
+```sh
+omarchy plugin remove jwwhangbo.omaguard
+```
+
+已儲存的設定檔會留在資料目錄。備份要保留的設定後，即可從該目錄刪除。
 
 如果安裝了選用的系統輔助程式，請一併移除輔助程式及其 Polkit 動作。
 

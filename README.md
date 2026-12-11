@@ -40,9 +40,29 @@ Active `wg-quick@NAME.service` instances appear in both menus. Connect and Disco
 
 **Connect automatically on boot** enables or disables `wg-quick@NAME.service`. The switch changes the next boot independently of the current connection. When enabling an imported profile, Omaguard installs a root-only copy at `/etc/wireguard/NAME.conf` if needed. A different existing system config is preserved. Disabling boot leaves the system config available for later use.
 
-## Remove
+## Update & Removal
 
-Disconnect active Omaguard tunnels before disabling the plugin, so `wg-quick` can undo their routes and run teardown hooks. Run `omarchy plugin disable jwwhangbo.omaguard` to remove the widget from the bar, or `omarchy plugin remove jwwhangbo.omaguard` to remove the installed copy. Saved profiles are still in the data directory and can be removed there after backing up any configs you want to keep.
+Update a plugin installed from GitHub
+
+```sh
+omarchy plugin update jwwhangbo.omaguard
+```
+
+Disconnect active Omaguard tunnels before disabling or removing the plugin so `wg-quick` can undo their routes and run teardown hooks.
+
+Remove the widget from the bar
+
+```sh
+omarchy plugin disable jwwhangbo.omaguard
+```
+
+Uninstall the plugin
+
+```sh
+omarchy plugin remove jwwhangbo.omaguard
+```
+
+Saved profiles are still in the data directory and can be removed there after backing up any configs you want to keep.
 
 If you installed the optional system helper, remove it and its Polkit action together.
 

@@ -40,9 +40,29 @@ Omaguard는 가져온 설정과 키를 `${XDG_DATA_HOME:-$HOME/.local/share}/oma
 
 **부팅 시 자동 연결**은 `wg-quick@NAME.service`를 활성화하거나 비활성화합니다. 현재 연결과 별개로 다음 부팅에 적용됩니다. 가져온 프로필을 활성화할 때 필요하면 `/etc/wireguard/NAME.conf`에 root만 읽을 수 있는 복사본을 설치합니다. 기존 시스템 설정이 다르면 보존하며, 자동 연결을 꺼도 나중에 사용할 수 있도록 시스템 설정을 남겨 둡니다.
 
-## 제거
+## 업데이트 및 제거
 
-플러그인을 비활성화하기 전에 활성 터널의 연결을 끊어 `wg-quick`이 경로를 정리하고 종료 훅을 실행할 수 있게 하세요. `omarchy plugin disable jwwhangbo.omaguard`는 위젯을 바에서 없애고, `omarchy plugin remove jwwhangbo.omaguard`는 설치된 플러그인을 제거합니다. 저장된 프로필은 데이터 디렉터리에 남습니다. 필요한 설정을 백업한 뒤 해당 디렉터리에서 삭제할 수 있습니다.
+GitHub에서 설치한 플러그인 업데이트
+
+```sh
+omarchy plugin update jwwhangbo.omaguard
+```
+
+플러그인을 비활성화하거나 제거하기 전에 활성 터널의 연결을 끊으세요. 그러면 `wg-quick`이 경로를 정리하고 종료 훅을 실행할 수 있습니다.
+
+바에서 위젯 숨기기
+
+```sh
+omarchy plugin disable jwwhangbo.omaguard
+```
+
+플러그인 제거
+
+```sh
+omarchy plugin remove jwwhangbo.omaguard
+```
+
+저장된 프로필은 데이터 디렉터리에 남습니다. 필요한 설정을 백업한 뒤 해당 디렉터리에서 삭제할 수 있습니다.
 
 선택 사항인 시스템 도우미를 설치했다면 해당 도우미와 Polkit 작업을 함께 제거하세요.
 

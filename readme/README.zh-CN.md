@@ -40,9 +40,29 @@ Omaguard 将导入的配置和密钥保存在 `${XDG_DATA_HOME:-$HOME/.local/sha
 
 **开机时自动连接**会启用或禁用 `wg-quick@NAME.service`，设置从下次开机起生效，独立于当前连接。启用导入的配置时，Omaguard 会按需在 `/etc/wireguard/NAME.conf` 创建仅 root 可访问的副本。若已有不同的系统配置，则保留原配置。关闭开机连接后，仍可在以后使用该系统配置。
 
-## 移除
+## 更新与卸载
 
-禁用插件前，请先断开活动隧道，让 `wg-quick` 清理路由并执行断开钩子。运行 `omarchy plugin disable jwwhangbo.omaguard` 可从状态栏移除小组件，运行 `omarchy plugin remove jwwhangbo.omaguard` 可移除已安装的插件。已保存的配置仍在数据目录中，可以先备份所需配置，再从该目录删除。
+更新从 GitHub 安装的插件
+
+```sh
+omarchy plugin update jwwhangbo.omaguard
+```
+
+禁用或卸载插件前，请先断开活动隧道，让 `wg-quick` 清理路由并执行断开钩子。
+
+从状态栏移除小组件
+
+```sh
+omarchy plugin disable jwwhangbo.omaguard
+```
+
+卸载插件
+
+```sh
+omarchy plugin remove jwwhangbo.omaguard
+```
+
+已保存的配置仍在数据目录中。备份所需配置后，可以从该目录删除。
 
 如果安装了可选的系统助手，请一并移除助手及其 Polkit 操作。
 

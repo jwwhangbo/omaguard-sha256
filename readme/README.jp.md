@@ -40,9 +40,29 @@ omarchy pkg add wireguard-tools
 
 **起動時に自動接続**で `wg-quick@NAME.service` を有効または無効にできます。これは現在の接続とは独立して次回の起動時に適用されます。取り込んだプロファイルを有効にするときは、必要に応じて `/etc/wireguard/NAME.conf` に root 専用のコピーを作成します。内容の異なるシステム設定は保持され、自動接続をオフにしても設定は後で使えるよう残ります。
 
-## 削除
+## 更新とアンインストール
 
-プラグインを無効にする前に稼働中のトンネルを切断すると、`wg-quick` がルートを解除し、切断フックを実行できます。`omarchy plugin disable jwwhangbo.omaguard` はバーからウィジェットを外し、`omarchy plugin remove jwwhangbo.omaguard` はインストール済みのプラグインを削除します。保存済みプロファイルはデータディレクトリに残ります。必要な設定をバックアップしてから、そこで削除できます。
+GitHub からインストールしたプラグインを更新する
+
+```sh
+omarchy plugin update jwwhangbo.omaguard
+```
+
+プラグインを無効化またはアンインストールする前に、稼働中のトンネルを切断してください。切断すると、`wg-quick` がルートを解除し、切断フックを実行できます。
+
+バーからウィジェットを外す
+
+```sh
+omarchy plugin disable jwwhangbo.omaguard
+```
+
+プラグインをアンインストールする
+
+```sh
+omarchy plugin remove jwwhangbo.omaguard
+```
+
+保存済みプロファイルはデータディレクトリに残ります。必要な設定をバックアップしてから、そこで削除できます。
 
 オプションのシステムヘルパーを導入した場合は、ヘルパーとその Polkit アクションをまとめて削除します。
 

@@ -40,9 +40,29 @@ Aktive forekomster af `wg-quick@NAME.service` vises i begge menuer. For disse pr
 
 **Tilslut automatisk ved systemstart** aktiverer eller deaktiverer `wg-quick@NAME.service`. Ændringen gælder ved næste opstart uanset den aktuelle forbindelse. Når en importeret profil aktiveres, opretter Omaguard om nødvendigt en kopi i `/etc/wireguard/NAME.conf`, som kun root har adgang til. En eksisterende systemkonfiguration med andet indhold bevares. Når automatisk tilslutning slås fra, kan systemkonfigurationen stadig bruges senere.
 
-## Afinstallation
+## Opdatering og afinstallation
 
-Afbryd aktive Omaguard-tunneller, før du deaktiverer pluginnet, så `wg-quick` kan fjerne ruterne og køre nedlukningshooks. Kør `omarchy plugin disable jwwhangbo.omaguard` for at fjerne widgetten fra bjælken, eller kør `omarchy plugin remove jwwhangbo.omaguard` for at fjerne det installerede plugin. Gemte profiler bliver liggende i datamappen. Du kan fjerne dem derfra, efter at du har sikkerhedskopieret de konfigurationer, du vil beholde.
+Opdatér et plugin installeret fra GitHub
+
+```sh
+omarchy plugin update jwwhangbo.omaguard
+```
+
+Afbryd aktive Omaguard-tunneller, før du deaktiverer eller afinstallerer pluginnet, så `wg-quick` kan fjerne ruterne og køre nedlukningshooks.
+
+Fjern widgetten fra bjælken
+
+```sh
+omarchy plugin disable jwwhangbo.omaguard
+```
+
+Afinstallér pluginnet
+
+```sh
+omarchy plugin remove jwwhangbo.omaguard
+```
+
+Gemte profiler bliver liggende i datamappen. Du kan fjerne dem derfra, efter at du har sikkerhedskopieret de konfigurationer, du vil beholde.
 
 Hvis du har installeret det valgfrie systemhjælpeprogram, skal du fjerne både programmet og den tilhørende Polkit-handling.
 

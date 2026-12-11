@@ -40,9 +40,29 @@ Las instancias activas de `wg-quick@NAME.service` aparecen en ambos menús. Para
 
 **Conectar automáticamente al iniciar el sistema** habilita o deshabilita `wg-quick@NAME.service`. Se aplica al siguiente arranque, independientemente de la conexión actual. Al habilitar un perfil importado, Omaguard crea, si hace falta, una copia accesible solo por root en `/etc/wireguard/NAME.conf`. Si ya existe una configuración del sistema diferente, la conserva. Al desactivar la conexión automática, la configuración queda disponible para usarla más adelante.
 
-## Desinstalación
+## Actualización y desinstalación
 
-Desconecta los túneles activos antes de deshabilitar el complemento para que `wg-quick` pueda limpiar las rutas y ejecutar los scripts de desconexión. Ejecuta `omarchy plugin disable jwwhangbo.omaguard` para quitar el widget de la barra o `omarchy plugin remove jwwhangbo.omaguard` para quitar el complemento instalado. Los perfiles quedan en el directorio de datos. Puedes eliminarlos de allí después de respaldar las configuraciones que quieras conservar.
+Actualiza el complemento instalado desde GitHub
+
+```sh
+omarchy plugin update jwwhangbo.omaguard
+```
+
+Desconecta los túneles activos antes de deshabilitar o desinstalar el complemento para que `wg-quick` pueda limpiar las rutas y ejecutar los scripts de desconexión.
+
+Quita el widget de la barra
+
+```sh
+omarchy plugin disable jwwhangbo.omaguard
+```
+
+Desinstala el complemento
+
+```sh
+omarchy plugin remove jwwhangbo.omaguard
+```
+
+Los perfiles quedan en el directorio de datos. Puedes eliminarlos de allí después de respaldar las configuraciones que quieras conservar.
 
 Si instalaste el asistente opcional del sistema, elimina tanto el asistente como su acción de Polkit.
 
